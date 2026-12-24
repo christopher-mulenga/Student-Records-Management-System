@@ -9,10 +9,8 @@ echo "── 1. Apply migrations ───────────────�
 FLASK_APP=run.py FLASK_ENV=development flask db upgrade
 
 echo "── 2. Tables + constraints ────────────────────────────"
-psql -U student_admin -d student_records -c "\dt" \
-  | grep -qE "students.*courses.*enrollments" \
-  || { echo "FAIL: tables missing"; exit 1; }
-psql -U student_admin -d student_records -c "\d students" \
+psql -h localhost -U student_admin -d student_records -Atc "SELECT COUNT(*) = 3 FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('students','courses','enrollments');" | grep -qx "t" || { echo "FAIL: tables missing"; exit 1; }
+psql -h localhost -U student_admin -d student_records -c "\d students" \
   | grep -q "ck_students_dob_past" \
   || { echo "FAIL: DOB check constraint missing"; exit 1; }
 echo "OK"
