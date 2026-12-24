@@ -1,0 +1,433 @@
+# Student Records Management System
+
+A secure, responsive administrative dashboard for managing student records,
+courses, and enrollments. Built with **Python**, **Flask**, **PostgreSQL**,
+**Bootstrap 5**, and vanilla JavaScript.
+
+---
+
+## Table of contents
+
+1. [Features](#features)
+2. [Architecture](#architecture)
+3. [Project structure](#project-structure)
+4. [Prerequisites](#prerequisites)
+5. [Installation on Kali Linux](#installation-on-kali-linux)
+6. [PostgreSQL setup](#postgresql-setup)
+7. [Environment variables](#environment-variables)
+8. [Database migrations](#database-migrations)
+9. [Running the application](#running-the-application)
+10. [Creating an administrator](#creating-an-administrator)
+11. [Seeding sample data](#seeding-sample-data)
+12. [Testing](#testing)
+13. [Production deployment](#production-deployment)
+14. [Testing every feature](#testing-every-feature)
+15. [Troubleshooting](#troubleshooting)
+16. [Security notes](#security-notes)
+
+---
+
+## Features
+
+- **Secure admin authentication** — registration gated by an invitation key,
+  PBKDF2-SHA256 password hashing, session cookies with `HttpOnly` + `SameSite=Lax`,
+  POST-only logout, CSRF protection on every form.
+- **Student CRUD** — registration numbers, names, gender, date of birth, contact
+  information, address, city, country, registration date, and status.
+- **Course management** — course codes, names, descriptions, credits, departments.
+- **Enrollment management** — assign courses to students, set grades, unenroll.
+- **Search, filter, pagination** — on both the student and course lists.
+- **Dashboard statistics** — total students, active students, courses, enrollments,
+  gender breakdown, status breakdown, recent registrations, top courses.
+- **Server-side validation** — WTForms validators plus PostgreSQL `CHECK` and
+  `UNIQUE` constraints as defense-in-depth.
+- **Responsive UI** — desktop sidebar, mobile off-canvas drawer, Bootstrap 5 grid,
+  accessible tables.
+- **Security headers** — CSP, `X-Frame-Options`, `X-Content-Type-Options`,
+  `Referrer-Policy`, `Permissions-Policy`, HSTS over HTTPS.
+
+---
+
+## Architecture
+
+```text
+┌─────────────────────────────────────────────────────────────┐
+│                    BROWSER (Client)                         │
+│  HTML5 · CSS3 · Bootstrap 5 · Vanilla JavaScript            │
+└──────────────────────────┬──────────────────────────────────┘
+                           │ HTTP(S)
+┌──────────────────────────▼──────────────────────────────────┐
+│                   FLASK APPLICATION                         │
+│                                                             │
+│  Blueprints  →  Services  →  SQLAlchemy Models              │
+│   (routes)      (logic)       (data access)                 │
+│                                                             │
+│  Extensions: Flask-Login · Flask-WTF · Flask-Migrate        │
+└──────────────────────────┬──────────────────────────────────┘
+                           │ psycopg2
+┌──────────────────────────▼──────────────────────────────────┐
+│                    POSTGRESQL 15+                           │
+│  administrators · students · courses · enrollments          │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Layering rules:**
+
+- **Routes** (`app/blueprints/*/routes.py`) parse request input, call services,
+  and render templates. They never touch the ORM directly beyond `db.session.get`.
+- **Services** (`app/services/*.py`) hold business logic and queries.
+- **Models** (`app/models/*.py`) define schema, relationships, and constraints.
+- **Forms** (`app/blueprints/*/forms.py`) own validation.
+
+---
+
+## Project structure
+
+```text
+student_records/
+├── app/
+│   ├── __init__.py              # Application factory
+│   ├── config.py                # Dev/Prod/Test configs
+│   ├── extensions.py            # db, login_manager, csrf, migrate
+│   ├── models/                  # SQLAlchemy models
+│   │   ├── __init__.py
+│   │   ├── administrator.py
+│   │   ├── student.py
+│   │   ├── course.py
+│   │   └── enrollment.py
+│   ├── services/                # Business logic
+│   │   ├── __init__.py
+│   │   ├── student_service.py
+│   │   ├── course_service.py
+│   │   └── dashboard_service.py
+│   ├── blueprints/
+│   │   ├── __init__.py
+│   │   ├── auth/                # Register, login, logout
+│   │   ├── dashboard/           # Stats overview
+│   │   ├── students/            # CRUD + enrollments
+│   │   └── courses/             # CRUD
+│   ├── templates/
+│   │   ├── base.html            # Authenticated shell
+│   │   ├── auth/                # Login/register + auth layout
+│   │   ├── dashboard/           # Stats page
+│   │   ├── students/            # List, form, detail
+│   │   ├── courses/             # List, form, detail
+│   │   ├── errors/              # 400, 403, 404, 500
+│   │   └── partials/            # flash, pagination
+│   └── static/
+│       ├── css/style.css
+│       └── js/main.js
+├── migrations/                  # Alembic (generated by flask db init)
+│   └── versions/
+│       └── 0001_initial_schema.py
+├── sql/
+│   ├── schema.sql               # Standalone DB provisioning
+│   ├── seed.sql                 # Sample data
+│   └── README.md
+├── deploy/
+│   ├── install.sh               # One-shot installer
+│   ├── nginx.conf               # Nginx reverse proxy
+│   └── student-records.service  # systemd + Gunicorn
+├── tests/                       # pytest suite
+│   ├── __init__.py
+│   ├── conftest.py
+│   ├── test_auth.py
+│   ├── test_students.py
+│   ├── test_courses.py
+│   └── test_dashboard.py
+├── .env.example
+├── .gitignore
+├── requirements.txt
+├── wsgi.py                      # Gunicorn entrypoint
+├── run.py                       # Dev entrypoint
+├── verify.sh                    # End-to-end smoke test
+└── README.md
+```
+
+---
+
+## Prerequisites
+
+| Tool | Minimum version | Notes |
+|---|---|---|
+| Python | 3.10 | Flask 3 requires >= 3.8; we use 3.10+ syntax (`str \| None`) |
+| PostgreSQL | 13 | `CHECK`, `ON DELETE CASCADE`, `TIMESTAMPTZ` used |
+| pip | 22+ | Comes with Python venv |
+| git | any | Optional, for cloning |
+
+---
+
+## Installation on Kali Linux
+
+```bash
+# 1. System packages
+sudo apt update
+sudo apt install -y python3 python3-pip python3-venv \
+                    postgresql postgresql-contrib git
+
+# 2. Confirm Python & Postgres versions
+python3 --version   # >= 3.10
+psql --version      # >= 13
+
+# 3. Get the project into place
+mkdir -p ~/projects && cd ~/projects
+git clone <your-repo-url> student_records
+cd student_records
+
+# 4. Create and activate a virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 5. Install dependencies
+pip install --upgrade pip
+pip install -r requirements.txt
+
+# 6. Copy environment template and edit values
+cp .env.example .env
+nano .env   # set SECRET_KEY, DATABASE_URL password, ADMIN_REGISTRATION_KEY
+```
+
+Reminder: every time you open a new terminal you need to run `source .venv/bin/activate`
+from the project directory before any Flask or pytest command.
+
+---
+
+## PostgreSQL setup
+
+### Start the database service
+
+```bash
+sudo systemctl enable --now postgresql
+sudo systemctl status postgresql
+```
+
+### Create the user and database
+
+```bash
+sudo -u postgres psql <<'SQL'
+CREATE USER student_admin WITH PASSWORD 'yourpassword';
+CREATE DATABASE student_records OWNER student_admin;
+GRANT ALL PRIVILEGES ON DATABASE student_records TO student_admin;
+SQL
+```
+
+Use a strong password. Replace `yourpassword` here and in `.env`.
+
+### Verify connectivity
+
+```bash
+psql -h localhost -U student_admin -d student_records -c "SELECT version();"
+```
+
+If the connection is refused, check `pg_hba.conf`:
+
+```bash
+sudo grep -E "^(local|host)" /etc/postgresql/*/main/pg_hba.conf
+# Expect: host all all 127.0.0.1/32 scram-sha-256
+sudo systemctl reload postgresql
+```
+
+---
+
+## Environment variables
+
+Edit `.env`:
+
+```env
+FLASK_APP=run.py
+FLASK_ENV=development
+SECRET_KEY=<paste the output of the command below>
+DATABASE_URL=postgresql+psycopg2://student_admin:yourpassword@localhost:5432/student_records
+ADMIN_REGISTRATION_KEY=<choose a strong invite key>
+# PROXY_COUNT=1  # Uncomment for production behind Nginx
+```
+
+Generate a strong `SECRET_KEY`:
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(64))"
+```
+
+Generate a strong `ADMIN_REGISTRATION_KEY`:
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(24))"
+```
+
+Never commit `.env`. It is in `.gitignore`.
+
+---
+
+## Database migrations
+
+### Apply migrations (recommended)
+
+```bash
+export FLASK_APP=run.py
+export FLASK_ENV=development
+flask db upgrade
+```
+
+*(Note: on a fresh checkout, run `flask db init` first if `migrations/env.py` has not been generated yet, then inspect `migrations/versions/0001_initial_schema.py`.)*
+
+### Verify tables exist
+
+```bash
+psql -U student_admin -d student_records -c "\dt"
+# Tables: administrators, alembic_version, courses, enrollments, students
+```
+
+### When to use the raw SQL script instead
+
+See [`sql/README.md`](sql/README.md). In short:
+
+- Use Alembic (`flask db upgrade`) in development and in any environment where you want a versioned schema history.
+- Use `sql/schema.sql` for CI pipelines, DBA handoffs, or when you need a single-file provisioning script. Then run `flask db stamp head` so Alembic knows the schema is already current.
+
+---
+
+## Running the application
+
+### Development
+
+```bash
+source .venv/bin/activate
+export FLASK_APP=run.py
+export FLASK_ENV=development
+python run.py
+```
+
+Open `http://127.0.0.1:5000`.
+
+### Production (Gunicorn)
+
+```bash
+export FLASK_ENV=production
+export FLASK_APP=wsgi.py
+gunicorn --workers 4 --bind 127.0.0.1:8000 wsgi:app
+```
+
+---
+
+## Creating an administrator
+
+### Option A — Flask CLI (interactive)
+
+```bash
+flask create-admin
+```
+
+### Option B — Web registration form
+
+1. Ensure `ADMIN_REGISTRATION_KEY` is set in `.env`.
+2. Visit `http://127.0.0.1:5000/register`.
+3. Fill in the form; the "Registration key" field must match `ADMIN_REGISTRATION_KEY`.
+
+---
+
+## Seeding sample data
+
+```bash
+psql -U student_admin -d student_records -f sql/seed.sql
+```
+
+Clean up later with:
+
+```bash
+psql -U student_admin -d student_records <<'SQL'
+TRUNCATE enrollments, students, courses RESTART IDENTITY CASCADE;
+SQL
+```
+
+---
+
+## Testing
+
+### Run the whole suite (SQLite in-memory, fast)
+
+```bash
+pytest -v
+```
+
+### Run against PostgreSQL
+
+```bash
+sudo -u postgres psql <<'SQL'
+CREATE DATABASE student_records_test OWNER student_admin;
+SQL
+
+TEST_DATABASE_URL="postgresql+psycopg2://student_admin:yourpassword@localhost:5432/student_records_test" \
+  pytest -v
+```
+
+### Useful pytest options
+
+| Command | Effect |
+|---|---|
+| `pytest -x` | Stop on first failure |
+| `pytest -k auth` | Only tests whose name contains "auth" |
+| `pytest --lf` | Rerun last failed |
+| `pytest tests/test_students.py -v` | One file |
+
+---
+
+## Production deployment
+
+Sample artifacts are provided under `deploy/`:
+
+1. `deploy/student-records.service` — systemd unit for Gunicorn (`/etc/systemd/system/student-records.service`)
+2. `deploy/nginx.conf` — Nginx reverse proxy with HTTPS & security headers (`/etc/nginx/sites-available/student-records`)
+3. `deploy/install.sh` — one-shot provisioning script for a fresh Kali host (`sudo bash deploy/install.sh`)
+
+Remember to set `PROXY_COUNT=1` and `FLASK_ENV=production` in `/opt/student_records/.env`.
+
+---
+
+## Testing every feature
+
+Run the automated end-to-end smoke check:
+
+```bash
+bash verify.sh
+```
+
+Then manually walk through:
+
+1. **Authentication**: `/register` (required fields, wrong key, valid registration, duplicate username), `/login` (username, email, wrong password, safe `next`, external `next` blocked, disabled account), POST-only `/logout`.
+2. **Students**: create, duplicate reg number/email, future DOB, invalid phone, search, filter by gender/status, pagination, edit (keeping own email vs another's), delete (cascade enrollments, GET returns 405).
+3. **Courses**: create (code uppercased, duplicate rejected, credits 1–12), search, filter by department, edit, delete (cascade enrollments), detail view lists enrolled students.
+4. **Enrollments**: enroll from student detail page, course disappears from picker, set/clear grade, duplicate enroll blocked, unenroll, wrong `student_id` returns 404, missing CSRF returns 400.
+5. **Dashboard**: headline cards, gender/status breakdowns, top courses, recent registrations match `psql`, live updates after CRUD, empty DB state, responsive at 375 px.
+6. **Security**: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`, CSRF enforcement, `pbkdf2:sha256` hashes, custom 400/403/404/500 pages.
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `OperationalError: could not connect to server` | Postgres not running, or wrong URL | `sudo systemctl status postgresql`, check `.env` |
+| `FATAL: password authentication failed` | Password mismatch | `ALTER USER student_admin PASSWORD 'new';` |
+| `RuntimeError: DATABASE_URL must be set in production` | `FLASK_ENV=production` without `DATABASE_URL` | Set it in `.env` |
+| `RuntimeError: SECRET_KEY must be set...` | Weak/missing `SECRET_KEY` | Generate with `secrets.token_urlsafe(64)` |
+| `flask: command not found` | Venv not activated | `source .venv/bin/activate` |
+| `ModuleNotFoundError: No module named 'flask'` | Deps not installed | `pip install -r requirements.txt` |
+| Static files 404 in production | Nginx alias mismatch | Verify `/opt/student_records/app/static/` |
+| Login redirects to `http://` behind HTTPS | `PROXY_COUNT` not set | Set `PROXY_COUNT=1` in `.env` |
+
+---
+
+## Security notes
+
+- Passwords hashed with PBKDF2-SHA256 (>= 8 chars, uppercase + digit).
+- Session cookies: `HttpOnly`, `SameSite=Lax`, 8-hour lifetime, `Secure` in production.
+- Global CSRF protection via Flask-WTF on every POST route.
+- Parameterized SQLAlchemy queries throughout — no raw SQL in app code.
+- Jinja2 auto-escaping enabled everywhere (no `|safe` on user input).
+- Open-redirect protection on `next` URLs.
+- Invite-key gate via `ADMIN_REGISTRATION_KEY`.
+- Defense-in-depth security headers + DB `CHECK`/`UNIQUE` constraints.
+
+## License
+
+MIT — use it, modify it, ship it.

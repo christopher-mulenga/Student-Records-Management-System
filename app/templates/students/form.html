@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}{{ 'New student' if mode == 'create' else 'Edit student' }}{% endblock %}
+{% block page_heading %}{{ 'New student' if mode == 'create' else 'Edit student' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ 'Register a new student' if mode == 'create' else 'Edit: ' ~ student.full_name }}</h1>
+    <p class="subtitle mb-0">
+      {% if mode == 'create' %}
+        Fill in the student's details and save.
+      {% else %}
+        Update the student's details and save.
+      {% endif %}
+    </p>
+  </div>
+  <a href="{{ url_for('students.list_students') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i> Back to list
+  </a>
+</div>
+
+<form method="post" novalidate class="card">
+  {{ form.hidden_tag() }}
+  <div class="card-body">
+    {% if form.csrf_token is defined and form.csrf_token.errors %}
+      <div class="alert alert-danger">
+        CSRF token problem: {{ form.csrf_token.errors|join(', ') }}
+      </div>
+    {% endif %}
+
+    <!-- Identification -->
+    <h2 class="h6 text-uppercase text-muted mb-3">Identification</h2>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        {{ form.registration_number.label(class="form-label") }}
+        {{ form.registration_number(
+          class="form-control" + (" is-invalid" if form.registration_number.errors else ""),
+          placeholder="STU-2025-0001"
+        ) }}
+        {% for e in form.registration_number.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.first_name.label(class="form-label") }}
+        {{ form.first_name(
+          class="form-control" + (" is-invalid" if form.first_name.errors else "")
+        ) }}
+        {% for e in form.first_name.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.last_name.label(class="form-label") }}
+        {{ form.last_name(
+          class="form-control" + (" is-invalid" if form.last_name.errors else "")
+        ) }}
+        {% for e in form.last_name.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Personal details -->
+    <h2 class="h6 text-uppercase text-muted mb-3">Personal details</h2>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        {{ form.gender.label(class="form-label") }}
+        {{ form.gender(
+          class="form-select" + (" is-invalid" if form.gender.errors else "")
+        ) }}
+        {% for e in form.gender.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.date_of_birth.label(class="form-label") }}
+        {{ form.date_of_birth(
+          class="form-control" + (" is-invalid" if form.date_of_birth.errors else "")
+        ) }}
+        {% for e in form.date_of_birth.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.status.label(class="form-label") }}
+        {{ form.status(
+          class="form-select" + (" is-invalid" if form.status.errors else "")
+        ) }}
+        {% for e in form.status.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Contact -->
+    <h2 class="h6 text-uppercase text-muted mb-3">Contact</h2>
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(
+          class="form-control" + (" is-invalid" if form.email.errors else ""),
+          placeholder="student@example.com"
+        ) }}
+        {% for e in form.email.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-md-6">
+        {{ form.phone.label(class="form-label") }}
+        {{ form.phone(
+          class="form-control" + (" is-invalid" if form.phone.errors else ""),
+          placeholder="+254700000000"
+        ) }}
+        {% for e in form.phone.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Address -->
+    <h2 class="h6 text-uppercase text-muted mb-3">Address</h2>
+    <div class="row g-3">
+      <div class="col-12">
+        {{ form.address.label(class="form-label") }}
+        {{ form.address(
+          class="form-control" + (" is-invalid" if form.address.errors else ""),
+          rows=2,
+          placeholder="Street, apartment, postal code..."
+        ) }}
+        {% for e in form.address.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.city.label(class="form-label") }}
+        {{ form.city(
+          class="form-control" + (" is-invalid" if form.city.errors else "")
+        ) }}
+        {% for e in form.city.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.country.label(class="form-label") }}
+        {{ form.country(
+          class="form-control" + (" is-invalid" if form.country.errors else "")
+        ) }}
+        {% for e in form.country.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.registration_date.label(class="form-label") }}
+        {{ form.registration_date(
+          class="form-control" + (" is-invalid" if form.registration_date.errors else "")
+        ) }}
+        {% for e in form.registration_date.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card-footer bg-white d-flex justify-content-end gap-2">
+    <a href="{{ url_for('students.list_students') }}" class="btn btn-outline-secondary">Cancel</a>
+    {{ form.submit(class="btn btn-primary") }}
+  </div>
+</form>
+{% endblock %}

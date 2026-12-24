@@ -1,0 +1,55 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Sign in — Student Records{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <div class="auth-header">
+    <div class="auth-logo">SR</div>
+    <h1 class="auth-title">Student Records</h1>
+    <p class="auth-subtitle">Administrator sign in</p>
+  </div>
+
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+
+    <div class="mb-3">
+      {{ form.username.label(class="form-label") }}
+      {{ form.username(
+        class="form-control" + (" is-invalid" if form.username.errors else ""),
+        autocomplete="username",
+        autofocus=true,
+        placeholder="Username or email"
+      ) }}
+      {% for error in form.username.errors %}
+        <div class="invalid-feedback">{{ error }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="mb-3">
+      {{ form.password.label(class="form-label") }}
+      {{ form.password(
+        class="form-control" + (" is-invalid" if form.password.errors else ""),
+        autocomplete="current-password",
+        placeholder="Password"
+      ) }}
+      {% for error in form.password.errors %}
+        <div class="invalid-feedback">{{ error }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="form-check mb-4">
+      {{ form.remember_me(class="form-check-input") }}
+      {{ form.remember_me.label(class="form-check-label") }}
+    </div>
+
+    {{ form.submit(class="btn btn-primary w-100 btn-lg") }}
+  </form>
+
+  <div class="auth-footer">
+    <p class="mb-0">
+      Need an account?
+      <a href="{{ url_for('auth.register') }}">Register with invitation key</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

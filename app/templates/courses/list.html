@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+{% block title %}Courses{% endblock %}
+{% block page_heading %}Courses{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Courses</h1>
+    <p class="subtitle mb-0">Manage the course catalogue.</p>
+  </div>
+  <a href="{{ url_for('courses.create_course') }}" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-1"></i> New course
+  </a>
+</div>
+
+<form method="get" action="{{ url_for('courses.list_courses') }}" class="card mb-3">
+  <div class="card-body">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-6">
+        <label for="q" class="form-label">Search</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+          <input
+            type="text"
+            class="form-control"
+            id="q"
+            name="q"
+            value="{{ search }}"
+            placeholder="Code, name or department"
+          >
+        </div>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <label for="department" class="form-label">Department</label>
+        <select class="form-select" id="department" name="department">
+          <option value="">All departments</option>
+          {% for d in departments %}
+            <option value="{{ d }}" {% if department == d %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">
+          <i class="bi bi-funnel me-1"></i> Filter
+        </button>
+        <a href="{{ url_for('courses.list_courses') }}" class="btn btn-outline-secondary" title="Reset">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Course name</th>
+          <th>Department</th>
+          <th class="text-center">Credits</th>
+          <th class="text-center">Enrolled</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if courses %}
+          {% for c in courses %}
+            <tr>
+              <td class="fw-semibold">
+                <a
+                  href="{{ url_for('courses.detail_course', course_id=c.id) }}"
+                  class="text-decoration-none"
+                >{{ c.course_code }}</a>
+              </td>
+              <td>{{ c.course_name }}</td>
+              <td>{{ c.department or '—' }}</td>
+              <td class="text-center">{{ c.credits }}</td>
+              <td class="text-center">
+                <span class="badge badge-soft">{{ c.enrollments|length }}</span>
+              </td>
+              <td class="text-end text-nowrap">
+                <a
+                  href="{{ url_for('courses.detail_course', course_id=c.id) }}"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="View"
+                >
+                  <i class="bi bi-eye"></i>
+                </a>
+                <a
+                  href="{{ url_for('courses.edit_course', course_id=c.id) }}"
+                  class="btn btn-sm btn-outline-primary"
+                  title="Edit"
+                >
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <form
+                  method="post"
+                  action="{{ url_for('courses.delete_course', course_id=c.id) }}"
+                  class="d-inline"
+                  data-confirm="Delete {{ c.course_code }} ({{ c.course_name }})? All enrollments for this course will also be removed."
+                >
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-5">
+              <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+              No courses found{% if search or department %} matching your criteria{% endif %}.
+              {% if not search and not department %}
+                <div class="mt-2">
+                  <a href="{{ url_for('courses.create_course') }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-circle me-1"></i> Add the first course
+                  </a>
+                </div>
+              {% endif %}
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination and pagination.total > 0 %}
+    <div class="card-footer bg-white border-0">
+      {{ render_pagination(
+        pagination,
+        'courses.list_courses',
+        {'q': search, 'department': department}
+      ) }}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

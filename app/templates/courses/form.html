@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ 'New course' if mode == 'create' else 'Edit course' }}{% endblock %}
+{% block page_heading %}{{ 'New course' if mode == 'create' else 'Edit course' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ 'Add a new course' if mode == 'create' else 'Edit: ' ~ course.course_code }}</h1>
+    <p class="subtitle mb-0">
+      {% if mode == 'create' %}
+        Enter the course details below.
+      {% else %}
+        Update the course details below.
+      {% endif %}
+    </p>
+  </div>
+  <a href="{{ url_for('courses.list_courses') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i> Back to list
+  </a>
+</div>
+
+<form method="post" novalidate class="card">
+  {{ form.hidden_tag() }}
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-4">
+        {{ form.course_code.label(class="form-label") }}
+        {{ form.course_code(
+          class="form-control" + (" is-invalid" if form.course_code.errors else ""),
+          placeholder="CS101"
+        ) }}
+        {% for e in form.course_code.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-md-8">
+        {{ form.course_name.label(class="form-label") }}
+        {{ form.course_name(
+          class="form-control" + (" is-invalid" if form.course_name.errors else "")
+        ) }}
+        {% for e in form.course_name.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.department.label(class="form-label") }}
+        {{ form.department(
+          class="form-control" + (" is-invalid" if form.department.errors else ""),
+          placeholder="Computer Science"
+        ) }}
+        {% for e in form.department.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-md-2">
+        {{ form.credits.label(class="form-label") }}
+        {{ form.credits(
+          class="form-control" + (" is-invalid" if form.credits.errors else ""),
+          min=1, max=12
+        ) }}
+        {% for e in form.credits.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+      <div class="col-12">
+        {{ form.description.label(class="form-label") }}
+        {{ form.description(
+          class="form-control" + (" is-invalid" if form.description.errors else ""),
+          rows=3
+        ) }}
+        {% for e in form.description.errors %}
+          <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card-footer bg-white d-flex justify-content-end gap-2">
+    <a href="{{ url_for('courses.list_courses') }}" class="btn btn-outline-secondary">Cancel</a>
+    {{ form.submit(class="btn btn-primary") }}
+  </div>
+</form>
+{% endblock %}

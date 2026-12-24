@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block page_heading %}Student details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ student.full_name }}</h1>
+    <p class="subtitle mb-0">
+      <span class="badge badge-soft me-1">{{ student.registration_number }}</span>
+      {% if student.status == 'Active' %}
+        <span class="badge badge-soft-success">Active</span>
+      {% elif student.status == 'Inactive' %}
+        <span class="badge badge-soft-secondary">Inactive</span>
+      {% elif student.status == 'Graduated' %}
+        <span class="badge badge-soft">Graduated</span>
+      {% else %}
+        <span class="badge badge-soft-danger">{{ student.status }}</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('students.list_students') }}" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i> Back
+    </a>
+    <a href="{{ url_for('students.edit_student', student_id=student.id) }}" class="btn btn-primary">
+      <i class="bi bi-pencil me-1"></i> Edit
+    </a>
+    <form
+      method="post"
+      action="{{ url_for('students.delete_student', student_id=student.id) }}"
+      class="d-inline"
+      data-confirm="Delete {{ student.full_name }} ({{ student.registration_number }})? This cannot be undone."
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-outline-danger">
+        <i class="bi bi-trash me-1"></i> Delete
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Left column: core details -->
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">Student information</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="text-muted small">Registration number</div>
+            <div class="fw-semibold">{{ student.registration_number }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted small">Registration date</div>
+            <div class="fw-semibold">{{ student.registration_date.strftime('%Y-%m-%d') }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted small">First name</div>
+            <div>{{ student.first_name }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted small">Last name</div>
+            <div>{{ student.last_name }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted small">Gender</div>
+            <div>{{ student.gender }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted small">Date of birth</div>
+            <div>{{ student.date_of_birth.strftime('%Y-%m-%d') }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted small">Email</div>
+            <div>
+              {% if student.email %}
+                <a href="mailto:{{ student.email }}">{{ student.email }}</a>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted small">Phone</div>
+            <div>{{ student.phone or '—' }}</div>
+          </div>
+          <div class="col-12">
+            <div class="text-muted small">Address</div>
+            <div>
+              {% if student.address or student.city or student.country %}
+                {{ student.address or '' }}{% if student.address and (student.city or student.country) %}, {% endif %}
+                {{ student.city or '' }}{% if student.city and student.country %}, {% endif %}
+                {{ student.country or '' }}
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right column: metadata + enrollments -->
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header">Record metadata</div>
+      <div class="card-body">
+        <div class="mb-2">
+          <div class="text-muted small">Created</div>
+          <div>{{ student.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+        </div>
+        <div>
+          <div class="text-muted small">Last updated</div>
+          <div>{{ student.updated_at.strftime('%Y-%m-%d %H:%M') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Enrollments</div>
+      <div class="card-body">
+        {% if available_courses %}
+          <form
+            method="post"
+            action="{{ url_for('students.enroll_student', student_id=student.id) }}"
+            class="mb-3"
+          >
+            {{ enroll_form.hidden_tag() }}
+            <label class="form-label small text-muted" for="{{ enroll_form.course_id.id }}">
+              Enroll in a course
+            </label>
+            <div class="input-group input-group-sm">
+              {{ enroll_form.course_id(class="form-select") }}
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Enroll
+              </button>
+            </div>
+          </form>
+        {% else %}
+          <p class="text-muted small mb-3">
+            {% if student.enrollments %}
+              This student is already enrolled in every available course.
+            {% else %}
+              No courses exist yet.
+              <a href="{{ url_for('courses.create_course') }}">Create one</a>.
+            {% endif %}
+          </p>
+        {% endif %}
+
+        {% if student.enrollments %}
+          <ul class="list-unstyled mb-0">
+            {% for e in student.enrollments %}
+              <li class="py-2 border-bottom">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div>
+                    <a
+                      href="{{ url_for('courses.detail_course', course_id=e.course.id) }}"
+                      class="text-decoration-none"
+                    >
+                      <strong>{{ e.course.course_code }}</strong>
+                    </a>
+                    <span class="text-muted small d-block">{{ e.course.course_name }}</span>
+                  </div>
+                  <form
+                    method="post"
+                    action="{{ url_for('students.unenroll_student', student_id=student.id, enrollment_id=e.id) }}"
+                    data-confirm="Unenroll from {{ e.course.course_code }}?"
+                    class="ms-2"
+                  >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button
+                      type="submit"
+                      class="btn btn-sm btn-outline-danger"
+                      title="Unenroll"
+                    >
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  </form>
+                </div>
+
+                <form
+                  method="post"
+                  action="{{ url_for('students.set_grade', student_id=student.id, enrollment_id=e.id) }}"
+                  class="d-flex align-items-center gap-2"
+                >
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <label class="small text-muted mb-0" for="grade-{{ e.id }}">Grade</label>
+                  <select name="grade" id="grade-{{ e.id }}" class="form-select form-select-sm" style="width:auto">
+                    <option value="" {% if not e.grade %}selected{% endif %}>—</option>
+                    {% for g in ('A','B','C','D','E','F') %}
+                      <option value="{{ g }}" {% if e.grade == g %}selected{% endif %}>{{ g }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted small mb-0">Not enrolled in any courses.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

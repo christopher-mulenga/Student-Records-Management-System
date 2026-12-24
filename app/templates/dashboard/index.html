@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_heading %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Welcome, {{ current_user.full_name }}</h1>
+    <p class="subtitle mb-0">A snapshot of the student records database.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('students.create_student') }}" class="btn btn-primary">
+      <i class="bi bi-person-plus me-1"></i> New student
+    </a>
+    <a href="{{ url_for('courses.create_course') }}" class="btn btn-outline-primary">
+      <i class="bi bi-plus-circle me-1"></i> New course
+    </a>
+  </div>
+</div>
+
+<!-- Headline stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-blue"><i class="bi bi-people"></i></div>
+      <div class="stat-body">
+        <div class="stat-label">Total students</div>
+        <div class="stat-value">{{ stats.total_students }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-green"><i class="bi bi-person-check"></i></div>
+      <div class="stat-body">
+        <div class="stat-label">Active students</div>
+        <div class="stat-value">{{ stats.active_students }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-purple"><i class="bi bi-journal-bookmark"></i></div>
+      <div class="stat-body">
+        <div class="stat-label">Courses</div>
+        <div class="stat-value">{{ stats.total_courses }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-amber"><i class="bi bi-link-45deg"></i></div>
+      <div class="stat-body">
+        <div class="stat-label">Enrollments</div>
+        <div class="stat-value">{{ stats.total_enrollments }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Breakdowns + top courses -->
+<div class="row g-3 mb-4">
+  <!-- Gender breakdown -->
+  <div class="col-12 col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Students by gender</div>
+      <div class="card-body">
+        {% set g_total = stats.gender_breakdown.values() | sum %}
+        {% for gender in ('Male', 'Female', 'Other') %}
+          {% set count = stats.gender_breakdown[gender] %}
+          {% set pct = (count / g_total * 100) | round(1) if g_total else 0 %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="fw-medium">{{ gender }}</span>
+              <span class="text-muted">{{ count }} ({{ pct }}%)</span>
+            </div>
+            <div class="progress" style="height: 8px;">
+              <div
+                class="progress-bar {% if gender == 'Male' %}bg-primary{% elif gender == 'Female' %}bg-info{% else %}bg-secondary{% endif %}"
+                role="progressbar"
+                style="width: {{ pct }}%"
+                aria-valuenow="{{ pct }}"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              ></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Status breakdown -->
+  <div class="col-12 col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Students by status</div>
+      <div class="card-body">
+        {% set s_total = stats.status_breakdown.values() | sum %}
+        {% for status in ('Active', 'Inactive', 'Graduated', 'Suspended') %}
+          {% set count = stats.status_breakdown[status] %}
+          {% set pct = (count / s_total * 100) | round(1) if s_total else 0 %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="fw-medium">{{ status }}</span>
+              <span class="text-muted">{{ count }} ({{ pct }}%)</span>
+            </div>
+            <div class="progress" style="height: 8px;">
+              <div
+                class="progress-bar {% if status == 'Active' %}bg-success{% elif status == 'Inactive' %}bg-secondary{% elif status == 'Graduated' %}bg-primary{% else %}bg-danger{% endif %}"
+                role="progressbar"
+                style="width: {{ pct }}%"
+                aria-valuenow="{{ pct }}"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              ></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Top courses -->
+  <div class="col-12 col-lg-4">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Top courses</span>
+        <a href="{{ url_for('courses.list_courses') }}" class="small text-decoration-none">
+          View all
+        </a>
+      </div>
+      <div class="card-body p-0">
+        {% if stats.top_courses %}
+          <ul class="list-group list-group-flush">
+            {% for row in stats.top_courses %}
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div class="min-w-0">
+                  <a
+                    href="{{ url_for('courses.detail_course', course_id=row.course.id) }}"
+                    class="text-decoration-none fw-semibold"
+                  >
+                    {{ row.course.course_code }}
+                  </a>
+                  <div class="small text-muted text-truncate">
+                    {{ row.course.course_name }}
+                  </div>
+                </div>
+                <span class="badge badge-soft">{{ row.enrollment_count }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="p-4 text-center text-muted small">
+            No courses yet.
+            <a href="{{ url_for('courses.create_course') }}">Add the first one</a>.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent registrations -->
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Recent registrations</span>
+    <a href="{{ url_for('students.list_students') }}" class="small text-decoration-none">
+      View all students
+    </a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Reg. number</th>
+          <th>Name</th>
+          <th>Gender</th>
+          <th>Registered</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if stats.recent_students %}
+          {% for s in stats.recent_students %}
+            <tr>
+              <td class="fw-semibold">{{ s.registration_number }}</td>
+              <td>
+                <a
+                  href="{{ url_for('students.detail_student', student_id=s.id) }}"
+                  class="text-decoration-none"
+                >
+                  {{ s.full_name }}
+                </a>
+              </td>
+              <td>{{ s.gender }}</td>
+              <td>{{ s.registration_date.strftime('%Y-%m-%d') }}</td>
+              <td>
+                {% if s.status == 'Active' %}
+                  <span class="badge badge-soft-success">Active</span>
+                {% elif s.status == 'Inactive' %}
+                  <span class="badge badge-soft-secondary">Inactive</span>
+                {% elif s.status == 'Graduated' %}
+                  <span class="badge badge-soft">Graduated</span>
+                {% else %}
+                  <span class="badge badge-soft-danger">{{ s.status }}</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a
+                  href="{{ url_for('students.detail_student', student_id=s.id) }}"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="View"
+                >
+                  <i class="bi bi-eye"></i>
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-5">
+              <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+              No students yet.
+              <div class="mt-2">
+                <a href="{{ url_for('students.create_student') }}" class="btn btn-sm btn-primary">
+                  <i class="bi bi-person-plus me-1"></i> Add the first student
+                </a>
+              </div>
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

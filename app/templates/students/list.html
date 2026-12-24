@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+{% block title %}Students{% endblock %}
+{% block page_heading %}Students{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Students</h1>
+    <p class="subtitle mb-0">Search, filter and manage student records.</p>
+  </div>
+  <a href="{{ url_for('students.create_student') }}" class="btn btn-primary">
+    <i class="bi bi-person-plus me-1"></i> New student
+  </a>
+</div>
+
+<!-- Search + filter bar -->
+<form method="get" action="{{ url_for('students.list_students') }}" class="card mb-3">
+  <div class="card-body">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-5">
+        <label for="q" class="form-label">Search</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+          <input
+            type="text"
+            class="form-control"
+            id="q"
+            name="q"
+            value="{{ search }}"
+            placeholder="Reg. number, name or email"
+          >
+        </div>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="gender" class="form-label">Gender</label>
+        <select class="form-select" id="gender" name="gender">
+          <option value="">All</option>
+          {% for g in genders %}
+            <option value="{{ g }}" {% if gender == g %}selected{% endif %}>{{ g }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-6 col-md-3">
+        <label for="status" class="form-label">Status</label>
+        <select class="form-select" id="status" name="status">
+          <option value="">All</option>
+          {% for s in statuses %}
+            <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">
+          <i class="bi bi-funnel me-1"></i> Filter
+        </button>
+        <a href="{{ url_for('students.list_students') }}" class="btn btn-outline-secondary" title="Reset">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- Results table -->
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Reg. number</th>
+          <th>Name</th>
+          <th>Gender</th>
+          <th>Date of birth</th>
+          <th>Contact</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if students %}
+          {% for s in students %}
+            <tr>
+              <td class="fw-semibold">{{ s.registration_number }}</td>
+              <td>
+                <a
+                  href="{{ url_for('students.detail_student', student_id=s.id) }}"
+                  class="text-decoration-none fw-medium"
+                >
+                  {{ s.full_name }}
+                </a>
+              </td>
+              <td>{{ s.gender }}</td>
+              <td>{{ s.date_of_birth.strftime('%Y-%m-%d') }}</td>
+              <td>
+                {% if s.email %}<div class="small"><i class="bi bi-envelope me-1 text-muted"></i>{{ s.email }}</div>{% endif %}
+                {% if s.phone %}<div class="small text-muted"><i class="bi bi-telephone me-1"></i>{{ s.phone }}</div>{% endif %}
+                {% if not s.email and not s.phone %}<span class="text-muted">—</span>{% endif %}
+              </td>
+              <td>
+                {% if s.status == 'Active' %}
+                  <span class="badge badge-soft-success">Active</span>
+                {% elif s.status == 'Inactive' %}
+                  <span class="badge badge-soft-secondary">Inactive</span>
+                {% elif s.status == 'Graduated' %}
+                  <span class="badge badge-soft">Graduated</span>
+                {% else %}
+                  <span class="badge badge-soft-danger">{{ s.status }}</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                <a
+                  href="{{ url_for('students.detail_student', student_id=s.id) }}"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="View"
+                >
+                  <i class="bi bi-eye"></i>
+                </a>
+                <a
+                  href="{{ url_for('students.edit_student', student_id=s.id) }}"
+                  class="btn btn-sm btn-outline-primary"
+                  title="Edit"
+                >
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <form
+                  method="post"
+                  action="{{ url_for('students.delete_student', student_id=s.id) }}"
+                  class="d-inline"
+                  data-confirm="Delete {{ s.full_name }} ({{ s.registration_number }})? This cannot be undone."
+                >
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-5">
+              <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+              No students found{% if search or gender or status %} matching your criteria{% endif %}.
+              {% if not search and not gender and not status %}
+                <div class="mt-2">
+                  <a href="{{ url_for('students.create_student') }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-person-plus me-1"></i> Add the first student
+                  </a>
+                </div>
+              {% endif %}
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination and pagination.total > 0 %}
+    <div class="card-footer bg-white border-0">
+      {{ render_pagination(
+        pagination,
+        'students.list_students',
+        {'q': search, 'gender': gender, 'status': status}
+      ) }}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

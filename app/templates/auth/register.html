@@ -1,0 +1,105 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Register — Student Records{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <div class="auth-header">
+    <div class="auth-logo">SR</div>
+    <h1 class="auth-title">Create administrator account</h1>
+    <p class="auth-subtitle">An invitation key is required</p>
+  </div>
+
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+
+    <div class="mb-3">
+      {{ form.full_name.label(class="form-label") }}
+      {{ form.full_name(
+        class="form-control" + (" is-invalid" if form.full_name.errors else ""),
+        autocomplete="name",
+        autofocus=true,
+        placeholder="Jane Doe"
+      ) }}
+      {% for error in form.full_name.errors %}
+        <div class="invalid-feedback">{{ error }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        {{ form.username.label(class="form-label") }}
+        {{ form.username(
+          class="form-control" + (" is-invalid" if form.username.errors else ""),
+          autocomplete="username",
+          placeholder="jane.doe"
+        ) }}
+        {% for error in form.username.errors %}
+          <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="col-md-6 mb-3">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(
+          class="form-control" + (" is-invalid" if form.email.errors else ""),
+          autocomplete="email",
+          placeholder="jane@example.com"
+        ) }}
+        {% for error in form.email.errors %}
+          <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        {{ form.password.label(class="form-label") }}
+        {{ form.password(
+          class="form-control" + (" is-invalid" if form.password.errors else ""),
+          autocomplete="new-password",
+          placeholder="At least 8 chars, 1 uppercase, 1 digit"
+        ) }}
+        {% for error in form.password.errors %}
+          <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="col-md-6 mb-3">
+        {{ form.confirm_password.label(class="form-label") }}
+        {{ form.confirm_password(
+          class="form-control" + (" is-invalid" if form.confirm_password.errors else ""),
+          autocomplete="new-password",
+          placeholder="Repeat password"
+        ) }}
+        {% for error in form.confirm_password.errors %}
+          <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="mb-4">
+      {{ form.registration_key.label(class="form-label") }}
+      {{ form.registration_key(
+        class="form-control" + (" is-invalid" if form.registration_key.errors else ""),
+        autocomplete="off",
+        placeholder="Invitation key"
+      ) }}
+      {% if form.registration_key.description %}
+        <div class="form-text">{{ form.registration_key.description }}</div>
+      {% endif %}
+      {% for error in form.registration_key.errors %}
+        <div class="invalid-feedback">{{ error }}</div>
+      {% endfor %}
+    </div>
+
+    {{ form.submit(class="btn btn-primary w-100 btn-lg") }}
+  </form>
+
+  <div class="auth-footer">
+    <p class="mb-0">
+      Already have an account?
+      <a href="{{ url_for('auth.login') }}">Sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
